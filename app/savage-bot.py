@@ -3,13 +3,15 @@ import ollama
 import re
 from datetime import datetime
 
-st.set_page_config(page_title="SAVAGE BOT", page_icon="🔥", layout="centered")
+st.set_page_config(page_title="SAVAGE", page_icon="🔥", layout="centered")
 
+# ── State init ────────────────────────────────────────────────────────
 if "messages"   not in st.session_state: st.session_state.messages   = []
 if "theme"      not in st.session_state: st.session_state.theme      = "dark"
 
 IS_DARK = st.session_state.theme == "dark"
 
+# ── Theme tokens ──────────────────────────────────────────────────────
 if IS_DARK:
     BG_BASE     = "#0b141a"
     BG_HEADER   = "#202c33"
@@ -31,6 +33,7 @@ else:
     MUTED       = "#667781"
     DATE_BG     = "#d1f0cf"
 
+# ── CSS ───────────────────────────────────────────────────────────────
 st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap');
@@ -45,8 +48,7 @@ st.markdown(f"""
 
 header[data-testid="stHeader"], footer,
 .stDeployButton, [data-testid="stDecoration"],
-[data-testid="stToolbar"], 
-
+[data-testid="stToolbar"], #MainMenu {{
     display: none !important;
 }}
 
@@ -71,9 +73,7 @@ header[data-testid="stHeader"], footer,
 }}
 .sv-logo {{
     width: 38px; height: 38px; border-radius: 50%;
-    background: linear-gradient(135deg, 
-#c9390a);
-
+    background: linear-gradient(135deg, #ff6b35, #c9390a);
     display: flex; align-items: center; justify-content: center;
     font-size: 19px; flex-shrink: 0;
 }}
@@ -234,48 +234,90 @@ header[data-testid="stHeader"], footer,
     color: {MUTED} !important; font-size: 13px !important;
 }}
 
-/* hide the hidden Streamlit buttons */
-.stButton > button {{ display: none !important; }}
+/* ── REAL STREAMLIT BUTTONS styled to match header ── */
+.stButton > button {{
+    background: rgba(255,255,255,0.12) !important;
+    border: 1px solid rgba(255,255,255,0.2) !important;
+    color: rgba(255,255,255,0.9) !important;
+    border-radius: 7px !important;
+    font-family: "JetBrains Mono", monospace !important;
+    font-size: 11px !important;
+    letter-spacing: 0.8px !important;
+    padding: 5px 11px !important;
+    text-transform: uppercase !important;
+    transition: background 0.15s !important;
+    white-space: nowrap !important;
+    height: auto !important;
+    line-height: 1.4 !important;
+    box-shadow: none !important;
+}}
+.stButton > button:hover {{
+    background: rgba(255,255,255,0.22) !important;
+    border-color: rgba(255,255,255,0.35) !important;
+    color: #fff !important;
+    box-shadow: none !important;
+    transform: none !important;
+}}
 
 ::-webkit-scrollbar {{ width: 4px; }}
 ::-webkit-scrollbar-thumb {{ background: {BORDER}; border-radius: 4px; }}
 </style>
 """, unsafe_allow_html=True)
 
-col_t, col_c = st.columns(2)
-with col_t:
-    if st.button("__theme__", key="theme_btn"):
-        st.session_state.theme = "light" if IS_DARK else "dark"
-        st.rerun()
-with col_c:
-    if st.button("__clear__", key="clear_btn"):
-        st.session_state.messages = []
-        st.rerun()
 
+# ── Header: left info + right buttons all in one row ─────────────────
 theme_label = "☀ Light" if IS_DARK else "◑ Dark"
+
+# The header info (logo + name) as HTML
 st.markdown(f"""
 <div class="sv-header">
     <div class="sv-logo">🔥</div>
     <div>
-        <div class="sv-name">Savage Bot</div>
-        <div class="sv-sub">gemma4 · fine-tuned · no filter</div>
+        <div class="sv-name">Savage</div>
+        <div class="sv-sub"><span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:6px;height:6px;background:#4ade80;border-radius:50%;display:inline-block;"></span>online &nbsp;·&nbsp; gemma4 · no filter</span></div>
     </div>
-    <div class="sv-gap"></div>
-    <div class="sv-online"><div class="sv-dot"></div>online</div>
-    <button class="sv-hbtn" onclick="(function(){{
-        var btns = window.parent.document.querySelectorAll('button');
-        for(var b of btns){{ if(b.innerText.trim()==='__theme__'){{ b.click(); break; }} }}
-    }})()">{theme_label}</button>
-    <button class="sv-hbtn" onclick="(function(){{
-        var btns = window.parent.document.querySelectorAll('button');
-        for(var b of btns){{ if(b.innerText.trim()==='__clear__'){{ b.click(); break; }} }}
-    }})()">✕ Wipe</button>
 </div>
 """, unsafe_allow_html=True)
 
+# Real Streamlit buttons overlaid on the right side of the header
+# using fixed positioning so they sit inside the header bar
+btn_col1, btn_col2 = st.columns([1, 1])
+with btn_col1:
+    if st.button(theme_label, key="theme_btn"):
+        st.session_state.theme = "light" if IS_DARK else "dark"
+        st.rerun()
+with btn_col2:
+    if st.button("✕ Wipe", key="clear_btn"):
+        st.session_state.messages = []
+        st.rerun()
+
+# Push those buttons up into the header via CSS
+st.markdown("""
+<style>
+[data-testid="stHorizontalBlock"]:first-of-type {
+    position: fixed !important;
+    top: 9px !important;
+    right: 16px !important;
+    z-index: 10000 !important;
+    width: auto !important;
+    gap: 6px !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+[data-testid="stHorizontalBlock"]:first-of-type > div {
+    width: auto !important;
+    flex: none !important;
+    min-width: 0 !important;
+}
+</style>
+""", unsafe_allow_html=True)
+
+
+# ── Helper to render a single message bubble ──────────────────────────
 def render_bubble(role, content, ts, stream_cursor=False):
     side = "user" if role == "user" else "bot"
-    lbl  = "You"   if role == "user" else "Savage Bot"
+    lbl  = "You"   if role == "user" else "Savage"
     cur  = '<span style="opacity:.4">▌</span>' if stream_cursor else ""
     time_row = f'<div class="sv-time">{ts}</div>' if ts and not stream_cursor else ""
     return f"""
@@ -286,6 +328,8 @@ def render_bubble(role, content, ts, stream_cursor=False):
         </div>
     </div>"""
 
+
+# ── Chat history ──────────────────────────────────────────────────────
 st.markdown('<div class="sv-area">', unsafe_allow_html=True)
 
 if not st.session_state.messages:
@@ -293,7 +337,7 @@ if not st.session_state.messages:
     <div class="sv-empty">
         <span class="sv-empty-icon">🔥</span>
         <div class="sv-empty-title">Say something bold</div>
-        <div class="sv-empty-sub">savage bot is listening.<br>no sugar-coating. no apologies.</div>
+        <div class="sv-empty-sub">savage is listening.<br>no sugar-coating. no apologies.</div>
     </div>
     """, unsafe_allow_html=True)
 else:
@@ -306,11 +350,15 @@ else:
 
 st.markdown('</div>', unsafe_allow_html=True)
 
+
+# ── Input & streaming ─────────────────────────────────────────────────
 if prompt := st.chat_input("kya bakwas karni hai ab?"):
     now = datetime.now().strftime("%H:%M")
 
+    # Save user message
     st.session_state.messages.append({"role": "user", "content": prompt, "time": now})
 
+    # Show user bubble
     st.markdown(
         '<div class="sv-area">' +
         render_bubble("user", prompt, now) +
@@ -318,12 +366,13 @@ if prompt := st.chat_input("kya bakwas karni hai ab?"):
         unsafe_allow_html=True
     )
 
+    # Typing indicator
     response_slot = st.empty()
     response_slot.markdown(f"""
     <div class="sv-area">
     <div class="sv-row bot">
         <div class="sv-wrap">
-            <div class="sv-lbl">Savage Bot</div>
+            <div class="sv-lbl">Savage</div>
             <div class="sv-typing">
                 <div class="sv-td"></div>
                 <div class="sv-td"></div>
@@ -334,6 +383,7 @@ if prompt := st.chat_input("kya bakwas karni hai ab?"):
     </div>
     """, unsafe_allow_html=True)
 
+    # Stream response
     full_res = ""
     for chunk in ollama.chat(
         model="savage-gemma",
@@ -350,6 +400,7 @@ if prompt := st.chat_input("kya bakwas karni hai ab?"):
                 unsafe_allow_html=True
             )
 
+    # Final message
     final = re.sub(r"(?s)Thinking Process:.*?\.\.\.done thinking\.\n*", "", full_res).strip()
     response_slot.markdown(
         '<div class="sv-area">' +
@@ -358,5 +409,6 @@ if prompt := st.chat_input("kya bakwas karni hai ab?"):
         unsafe_allow_html=True
     )
 
+    # Save to history and rerun so history renders cleanly
     st.session_state.messages.append({"role": "assistant", "content": final, "time": now})
     st.rerun()
